@@ -39,3 +39,9 @@ out/
 
 ### Kotlin ###
 .kotlin
+
+### Spring Config ###
+application.yaml
+application-*.yaml
+application.yml
+application-*.yml
