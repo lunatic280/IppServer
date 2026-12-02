@@ -45,3 +45,8 @@ application.yaml
 application-*.yaml
 application.yml
 application-*.yml
+
+### Environment ###
+.env
+.env.*
+!.env.example
