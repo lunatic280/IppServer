@@ -50,3 +50,11 @@ application-*.yml
 .env
 .env.*
 !.env.example
+
+### Local TLS Certs ###
+certs/
+*.pem
+*.key
+*.p12
+*.jks
+cookies.txt
