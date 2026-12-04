@@ -58,3 +58,6 @@ certs/
 *.p12
 *.jks
 cookies.txt
+
+### Local Analysis Docs ###
+pdf-performance-analysis.md
