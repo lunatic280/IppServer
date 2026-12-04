@@ -51,13 +51,29 @@ application-*.yml
 .env.*
 !.env.example
 
-### Local TLS Certs ###
+### Local TLS Certs & Secrets ###
 certs/
 *.pem
 *.key
+*.crt
+*.cer
+*.der
 *.p12
+*.pfx
 *.jks
+*.keystore
+*.truststore
+*.secret
+*.secrets
+*credentials*.json
+*service-account*.json
 cookies.txt
+
+### Profiling Dumps & Logs (may contain secrets/PII) ###
+*.hprof
+*.jfr
+*.dump
+*.log
 
 ### Local Analysis Docs ###
 pdf-performance-analysis.md
