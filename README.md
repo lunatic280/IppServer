@@ -1,13 +1,14 @@
 # IppServer
 
-답변 개인화 및 사용자 관리를 위한 **Spring Boot + Kotlin 기반 세션 인증 백엔드 서버**입니다.
+답변 개인화, 사용자 관리 및 대용량 PDF 텍스트 추출을 위한 **Spring Boot + Kotlin 백엔드 서버**입니다.
 
 ---
 
 ## Tech Stack
 
 - **Language**: Kotlin `2.4.21` / Java `26`
-- **Framework**: Spring Boot `4.2.0` (Spring WebMVC, Spring Security, Spring Data JPA)
+- **Framework**: Spring Boot `4.2.0` (Spring WebMVC, Spring Security, Spring Data JPA, Validation)
+- **Concurrency & PDF**: Kotlin Coroutines `1.11.0`, Apache PDFBox `3.0.8`
 - **Database**: PostgreSQL (전용 스키마 `ipp` 사용)
 - **Build Tool**: Gradle (Kotlin DSL)
 
@@ -30,7 +31,19 @@ src/main/kotlin/com/ipp/ippserver
 │       ├── AuthService.kt
 │       └── CustomUserDetailsService.kt
 ├── config
+│   ├── PdfConfig.kt
 │   └── SecurityConfig.kt
+├── global/exception
+│   ├── ErrorResponse.kt
+│   ├── FieldErrorDetail.kt
+│   └── handler/GlobalExceptionHandler.kt
+├── question
+│   ├── controller/QuestionController.kt
+│   ├── data/PDFExtractResponse.kt
+│   ├── service/PdfExtractService.kt
+│   └── utils/
+│       ├── PDF.kt
+│       └── PDFChunk.kt
 ├── user
 │   ├── domain/
 │   │   ├── User.kt
@@ -65,6 +78,7 @@ cp src/main/resources/application.yaml.example src/main/resources/application.ya
 ```
 
 필요에 따라 `spring.datasource.url`의 호스트/포트/스키마를 로컬 PostgreSQL 환경에 맞게 수정합니다.  
+대용량 PDF 업로드를 사용하려면 `spring.servlet.multipart.max-file-size`와 `max-request-size`(예: `100MB`)를 함께 설정하세요.  
 (`.env`와 `application.yaml`은 `.gitignore`에 등록되어 Git에 추적되지 않습니다.)
 
 ### 3. PostgreSQL 스키마 및 테이블 생성
@@ -187,9 +201,33 @@ curl -i -b cookies.txt -X POST http://localhost:8080/api/auth/logout
 
 ---
 
+## PDF Extract API
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| `POST` | `/api/questions/extract` | 필요 | PDF 업로드 및 병렬 텍스트 추출 (`200 OK`) |
+
+- **Request**: `multipart/form-data` (`file`: 단일 `.pdf` 파일)
+- **Response (`200 OK`)**:
+  ```json
+  {
+    "text": "추출된 전체 텍스트"
+  }
+  ```
+- **Error Responses**: `400 Bad Request` (빈 파일/비PDF), `401 Unauthorized` (미인증), `504 Gateway Timeout` (60초 초과)
+
+```bash
+# 로그인 쿠키를 포함해 PDF 텍스트 추출 테스트
+curl -i -b cookies.txt -X POST http://localhost:8080/api/questions/extract \
+  -F "file=@sample.pdf"
+```
+
+---
+
 ## Security & Deployment Notes
 
 - 현재 개발 단계에서는 `SecurityConfig`의 `csrf`가 비활성화되어 있으며 별도 CORS 설정이 포함되어 있지 않습니다.
+- `.env`, `application.yaml`, 인증서/키(`certs/`, `*.pem`, `*.key`), 쿠키, 프로파일링 덤프(`*.hprof`, `*.jfr`) 등은 `.gitignore`로 차단되어 있으며, `.agents/skills/safe-github-pr` 스킬로 PR·이슈 생성 전 보안 검사를 수행할 수 있습니다.
 - 운영(HTTPS) 배포 시 아래 설정을 적용해야 합니다.
   - `server.servlet.session.cookie.secure: true`
   - 프론트엔드 도메인 대상 CORS (`allowCredentials = true`) 및 CSRF 보호 전략 활성화
